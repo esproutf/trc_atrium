@@ -9,7 +9,7 @@ public class Tenant {
     private String phone;
     private String email;
     private String businessCategory;
-    private String status; // ACTIVE, ARCHIVED
+    private String status; 
     private int version;
     private String createdAt;
 
