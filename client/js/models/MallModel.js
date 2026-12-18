@@ -244,6 +244,10 @@ export class MallModel {
     return await this.api.sendCommand('DOCUMENT_UPDATE', payload);
   }
 
+  async deleteDocument(id) {
+    return await this.api.sendCommand('DOCUMENT_DELETE', { id });
+  }
+
   async downloadDocument(docId, versionNumber = null) {
     return await this.api.downloadFileInChunks(docId, versionNumber);
   }

@@ -10,6 +10,11 @@ import java.util.List;
 import java.util.Optional;
 
 public class UserDao {
+    private static final String BASE_SELECT =
+            "SELECT u.id, u.login, u.password_hash, u.full_name, u.role, u.tenant_id, " +
+            "t.organization_name AS tenant_name, u.blocked, u.version, u.created_at " +
+            "FROM users u LEFT JOIN tenants t ON t.id = u.tenant_id";
+
     private final DatabaseManager db;
 
     public UserDao(DatabaseManager db) {
@@ -17,7 +22,7 @@ public class UserDao {
     }
 
     public Optional<User> findByLogin(String login) throws SQLException {
-        String sql = "SELECT id, login, password_hash, full_name, role, tenant_id, blocked, version, created_at FROM users WHERE login = ?";
+        String sql = BASE_SELECT + " WHERE u.login = ?";
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, login);
             try (ResultSet rs = ps.executeQuery()) {
@@ -30,7 +35,7 @@ public class UserDao {
     }
 
     public Optional<User> findById(long id) throws SQLException {
-        String sql = "SELECT id, login, password_hash, full_name, role, tenant_id, blocked, version, created_at FROM users WHERE id = ?";
+        String sql = BASE_SELECT + " WHERE u.id = ?";
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -43,11 +48,34 @@ public class UserDao {
     }
 
     public List<User> findAll() throws SQLException {
-        String sql = "SELECT id, login, password_hash, full_name, role, tenant_id, blocked, version, created_at FROM users ORDER BY id ASC";
+        return findAll(null, null);
+    }
+
+    public List<User> findAll(String role, String search) throws SQLException {
+        StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+        if (role != null && !role.isBlank() && !"ALL".equalsIgnoreCase(role)) {
+            sql.append(" AND u.role = ?");
+            params.add(role.trim().toUpperCase());
+        }
+        if (search != null && !search.isBlank()) {
+            sql.append(" AND (u.login LIKE ? OR u.full_name LIKE ? OR COALESCE(t.organization_name, '') LIKE ?)");
+            String like = "%" + search.trim() + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+        sql.append(" ORDER BY u.id ASC");
+
         List<User> list = new ArrayList<>();
-        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapRow(rs));
+        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
             }
         }
         return list;
@@ -80,8 +108,8 @@ public class UserDao {
                     user.setVersion(1);
                 }
             }
-            return user;
         }
+        return findById(user.getId()).orElse(user);
     }
 
     public User update(User user, boolean updatePassword) throws SQLException {
@@ -109,8 +137,8 @@ public class UserDao {
                 throw new OptimisticLockException("User", user.getId());
             }
             user.setVersion(user.getVersion() + 1);
-            return user;
         }
+        return findById(user.getId()).orElse(user);
     }
 
     public void updatePassword(long userId, String newPasswordHash, int version) throws SQLException {
@@ -142,6 +170,7 @@ public class UserDao {
         u.setRole(Role.fromString(rs.getString("role")));
         long tenantId = rs.getLong("tenant_id");
         u.setTenantId(rs.wasNull() ? null : tenantId);
+        u.setTenantName(rs.getString("tenant_name"));
         u.setBlocked(rs.getBoolean("blocked"));
         u.setVersion(rs.getInt("version"));
         Timestamp ts = rs.getTimestamp("created_at");

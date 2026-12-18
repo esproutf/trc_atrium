@@ -50,7 +50,7 @@ public class MallOperationsController {
                 req.requireInt("version", "Версия записи обязательна"),
                 req.optionalString("organizationName", null),
                 req.optionalString("inn", null),
-                req.hasParam("kpp"),
+                req.hasKey("kpp"),
                 req.optionalString("kpp", null),
                 req.optionalString("contactPerson", null),
                 req.optionalString("phone", null),

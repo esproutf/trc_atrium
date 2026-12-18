@@ -20,11 +20,13 @@ export class AppState {
     this.tickets = [];
     this.users = [];
     this.directories = [];
+    this.filteredDirectories = [];
     this.auditLogs = [];
     this.notifications = [];
-    this.serverBackups = [];
+    this.backups = [];
+    this.reportPreview = null;
 
-    this.premiseDisplayMode = 'table'; 
+    this.premiseDisplayMode = 'table';
     this.selectedFloor = 1;
     this.reportTab = 'OCCUPANCY';
     this.notifOnlyUnread = false;
@@ -84,6 +86,7 @@ export class AppState {
     this.token = token;
     this.user = user;
     this.lastRenderSignature = '';
+    this.reportPreview = null;
     this.filters = this.defaultFilters();
     sessionStorage.setItem('malldocs_token', token);
     sessionStorage.setItem('malldocs_user', JSON.stringify(user));
@@ -94,6 +97,7 @@ export class AppState {
     this.user = null;
     this.conflictMessage = null;
     this.lastRenderSignature = '';
+    this.reportPreview = null;
     this.filters = this.defaultFilters();
     sessionStorage.removeItem('malldocs_token');
     sessionStorage.removeItem('malldocs_user');

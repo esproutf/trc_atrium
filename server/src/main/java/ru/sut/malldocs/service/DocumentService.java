@@ -247,6 +247,36 @@ public class DocumentService {
         }
     }
 
+    public void deleteDocument(SessionInfo session, long id, String ip) throws ModelException {
+        try {
+            DocumentRecord existing = documentDao.findById(id)
+                    .orElseThrow(() -> new ModelException(ModelException.Reason.NOT_FOUND, "Документ не найден"));
+
+            if (session.getRole() == Role.TENANT) {
+                long tenantId = requireTenantId(session);
+                if (existing.getTenantId() != tenantId) {
+                    throw new ModelException(ModelException.Reason.FORBIDDEN, "Нет прав на удаление чужого документа");
+                }
+                if (existing.getUploadedBy() != session.getUserId()) {
+                    throw new ModelException(ModelException.Reason.FORBIDDEN,
+                            "Нельзя удалить документ, размещённый администрацией ТРЦ");
+                }
+            }
+
+            List<DocumentVersion> versions = documentDao.findVersions(id);
+            if (!documentDao.deleteById(id)) {
+                throw new ModelException(ModelException.Reason.NOT_FOUND, "Документ не найден");
+            }
+            for (DocumentVersion v : versions) {
+                fileStorageService.deleteStoredFileQuietly(v.getStoragePath());
+            }
+            auditService.record(session, "DOCUMENT_DELETE", "Document", id,
+                    "Удалён документ: " + existing.getTitle(), ip);
+        } catch (SQLException ex) {
+            throw mapSql(ex);
+        }
+    }
+
     private Long requireTenantId(SessionInfo session) throws ModelException {
         if (session.getTenantId() == null) {
             throw new ModelException(ModelException.Reason.FORBIDDEN, "Учётная запись не привязана к арендатору");

@@ -5,12 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>ru.sut.malldocs</groupId>
-    <artifactId>mall-docs-server</artifactId>
+    <artifactId>atrium</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Mall Docs Server</name>
-    <description>Серверное приложение ТРЦ: электронное хранилище документации и работа с арендаторами</description>
+    <name>Atrium</name>
+    <description>Серверное приложение ТРЦ Атриум: электронное хранилище документации и работа с арендаторами</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -70,7 +70,7 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>ru.sut.malldocs.ServerApplication</mainClass>
+                                    <mainClass>ru.sut.malldocs.Main</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>

@@ -21,9 +21,9 @@ import java.util.Map;
 import java.util.Set;
 
 public class ClientHandler implements Runnable {
-    private static final int DEFAULT_MAX_BODY_BYTES = 32 * 1024 * 1024;
     private static final int MAX_HEADER_LINE_BYTES = 64 * 1024;
     private static final Set<String> ALLOWED_STATIC_EXT = Set.of(".html", ".css", ".js", ".mjs", ".svg", ".png", ".ico");
+    private static final String OVERSIZED_MARKER = new String("__OVERSIZED__");
 
     private final Socket socket;
     private final CommandRouter router;
@@ -53,7 +53,7 @@ public class ClientHandler implements Runnable {
             if (firstLine == null) {
                 return;
             }
-            if ("__OVERSIZED__".equals(firstLine)) {
+            if (firstLine == OVERSIZED_MARKER) {
                 responseView.sendErrorResponse(out, true, 413, "Превышен максимальный размер строки запроса");
                 return;
             }
@@ -92,7 +92,7 @@ public class ClientHandler implements Runnable {
         Map<String, String> headers = new HashMap<>();
         String line;
         while ((line = readLine(in, MAX_HEADER_LINE_BYTES)) != null && !line.isEmpty()) {
-            if ("__OVERSIZED__".equals(line)) {
+            if (line == OVERSIZED_MARKER) {
                 responseView.sendErrorResponse(out, true, 413, "Превышен размер заголовка запроса");
                 return;
             }
@@ -210,7 +210,7 @@ public class ClientHandler implements Runnable {
             }
             if (b != '\r') {
                 if (buffer.size() >= maxBytes) {
-                    return "__OVERSIZED__";
+                    return OVERSIZED_MARKER;
                 }
                 buffer.write(b);
             }

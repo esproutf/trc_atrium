@@ -43,7 +43,7 @@ public class AdminController {
                 req.requireInt("version", "Версия записи обязательна"),
                 req.optionalString("fullName", null),
                 req.hasParam("role") ? req.requireString("role", "Роль обязательна") : null,
-                req.hasParam("tenantId"),
+                req.hasKey("tenantId"),
                 req.optionalLong("tenantId"),
                 req.optionalBooleanObject("blocked"),
                 req.optionalString("password", null),

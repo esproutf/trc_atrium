@@ -8,6 +8,13 @@ import ru.sut.malldocs.util.ServerEventListener;
 import java.sql.SQLException;
 
 public class AuditService {
+    private static final int MAX_LOGIN_LEN = 64;
+    private static final int MAX_ROLE_LEN = 20;
+    private static final int MAX_ACTION_LEN = 80;
+    private static final int MAX_ENTITY_TYPE_LEN = 60;
+    private static final int MAX_DETAILS_LEN = 500;
+    private static final int MAX_IP_LEN = 64;
+
     private final AuditLogDao auditLogDao;
     private final ServerEventListener listener;
 
@@ -24,21 +31,28 @@ public class AuditService {
         AuditLog log = new AuditLog();
         if (session != null) {
             log.setUserId(session.getUserId());
-            log.setUserLogin(session.getLogin());
-            log.setUserRole(session.getRole().name());
+            log.setUserLogin(truncate(session.getLogin(), MAX_LOGIN_LEN));
+            log.setUserRole(truncate(session.getRole().name(), MAX_ROLE_LEN));
         } else {
             log.setUserLogin("anonymous");
             log.setUserRole("GUEST");
         }
-        log.setAction(action);
-        log.setEntityType(entityType);
+        log.setAction(truncate(action, MAX_ACTION_LEN));
+        log.setEntityType(truncate(entityType, MAX_ENTITY_TYPE_LEN));
         log.setEntityId(entityId);
-        log.setDetails(details);
-        log.setIpAddress(ipAddress);
+        log.setDetails(truncate(details, MAX_DETAILS_LEN));
+        log.setIpAddress(truncate(ipAddress, MAX_IP_LEN));
         try {
             auditLogDao.append(log);
         } catch (SQLException ex) {
             listener.onWarn("AuditService", "Не удалось записать событие аудита: " + ex.getMessage());
         }
+    }
+
+    private static String truncate(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) {
+            return value;
+        }
+        return value.substring(0, maxLen);
     }
 }

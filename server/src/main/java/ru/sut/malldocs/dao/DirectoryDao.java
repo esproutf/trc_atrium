@@ -16,13 +16,31 @@ public class DirectoryDao {
     }
 
     public List<DirectoryItem> findByType(String dirType) throws SQLException {
-        String sql = (dirType == null || dirType.isBlank())
-                ? "SELECT id, dir_type, code, name, description, is_active, version FROM directories ORDER BY dir_type, id"
-                : "SELECT id, dir_type, code, name, description, is_active, version FROM directories WHERE dir_type = ? ORDER BY id";
+        return findByType(dirType, null);
+    }
+
+    public List<DirectoryItem> findByType(String dirType, String search) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, dir_type, code, name, description, is_active, version FROM directories WHERE 1=1"
+        );
+        List<Object> params = new ArrayList<>();
+        if (dirType != null && !dirType.isBlank() && !"ALL".equalsIgnoreCase(dirType)) {
+            sql.append(" AND dir_type = ?");
+            params.add(dirType.trim().toUpperCase());
+        }
+        if (search != null && !search.isBlank()) {
+            sql.append(" AND (code LIKE ? OR name LIKE ? OR COALESCE(description, '') LIKE ?)");
+            String like = "%" + search.trim() + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+        sql.append(" ORDER BY dir_type, id");
+
         List<DirectoryItem> result = new ArrayList<>();
-        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            if (dirType != null && !dirType.isBlank()) {
-                ps.setString(1, dirType);
+        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

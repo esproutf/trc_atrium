@@ -16,6 +16,10 @@ public class ContractDao {
     }
 
     public List<LeaseContract> findAll(Long tenantId, String status) throws SQLException {
+        return findAll(tenantId, status, null);
+    }
+
+    public List<LeaseContract> findAll(Long tenantId, String status, String search) throws SQLException {
         StringBuilder sql = new StringBuilder(
                 "SELECT c.id, c.contract_number, c.tenant_id, t.organization_name AS tenant_name, " +
                 "c.premise_id, p.room_number AS premise_number, p.floor AS premise_floor, " +
@@ -31,6 +35,13 @@ public class ContractDao {
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
             sql.append(" AND c.status = ?");
             params.add(status.trim().toUpperCase());
+        }
+        if (search != null && !search.isBlank()) {
+            sql.append(" AND (c.contract_number LIKE ? OR t.organization_name LIKE ? OR p.room_number LIKE ?)");
+            String like = "%" + search.trim() + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
         }
         sql.append(" ORDER BY c.id DESC");
 
@@ -158,7 +169,7 @@ public class ContractDao {
             return findById(c.getId()).orElse(c);
         }
     }
-    
+
     public boolean deleteById(long id) throws SQLException {
         String sql = "DELETE FROM lease_contracts WHERE id = ?";
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {

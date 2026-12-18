@@ -57,4 +57,16 @@ public class SessionService {
     public void invalidateByUserId(long userId) {
         sessions.entrySet().removeIf(entry -> entry.getValue().getUserId() == userId);
     }
+
+    public void invalidateAll() {
+        sessions.clear();
+    }
+
+    public void invalidateAllExcept(String keepToken) {
+        if (keepToken == null || keepToken.isBlank()) {
+            sessions.clear();
+            return;
+        }
+        sessions.entrySet().removeIf(entry -> !keepToken.equals(entry.getKey()));
+    }
 }

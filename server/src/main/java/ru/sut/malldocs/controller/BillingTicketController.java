@@ -92,7 +92,7 @@ public class BillingTicketController {
                 req.requireInt("version", "Версия записи обязательна"),
                 req.optionalString("status", null),
                 req.optionalString("priority", null),
-                req.hasParam("assignedStaffId"),
+                req.hasKey("assignedStaffId"),
                 req.optionalLong("assignedStaffId"),
                 ip
         );

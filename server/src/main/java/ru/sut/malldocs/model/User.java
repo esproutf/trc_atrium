@@ -7,6 +7,7 @@ public class User {
     private String fullName;
     private Role role;
     private Long tenantId;
+    private String tenantName;
     private boolean blocked;
     private int version;
     private String createdAt;
@@ -28,6 +29,9 @@ public class User {
 
     public Long getTenantId() { return tenantId; }
     public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
+
+    public String getTenantName() { return tenantName; }
+    public void setTenantName(String tenantName) { this.tenantName = tenantName; }
 
     public boolean isBlocked() { return blocked; }
     public void setBlocked(boolean blocked) { this.blocked = blocked; }

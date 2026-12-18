@@ -8,6 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class NotificationDao {
+    private static final int MAX_TARGET_ROLE_LEN = 20;
+    private static final int MAX_NOTIF_TYPE_LEN = 50;
+    private static final int MAX_TITLE_LEN = 180;
+    private static final int MAX_MESSAGE_LEN = 400;
+
     private final DatabaseManager db;
 
     public NotificationDao(DatabaseManager db) {
@@ -16,6 +21,15 @@ public class NotificationDao {
 
     public NotificationItem create(NotificationItem item) throws SQLException {
         String sql = "INSERT INTO notifications (user_id, target_role, tenant_id, notif_type, title, message, is_read) VALUES (?, ?, ?, ?, ?, ?, FALSE)";
+        String targetRole = truncate(item.getTargetRole(), MAX_TARGET_ROLE_LEN);
+        String notifType = truncate(item.getNotifType(), MAX_NOTIF_TYPE_LEN);
+        String title = truncate(item.getTitle(), MAX_TITLE_LEN);
+        String message = truncate(item.getMessage(), MAX_MESSAGE_LEN);
+        item.setTargetRole(targetRole);
+        item.setNotifType(notifType);
+        item.setTitle(title);
+        item.setMessage(message);
+
         try (Connection conn = db.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             if (item.getUserId() != null) {
@@ -23,15 +37,19 @@ public class NotificationDao {
             } else {
                 ps.setNull(1, Types.BIGINT);
             }
-            ps.setString(2, item.getTargetRole());
+            if (targetRole != null) {
+                ps.setString(2, targetRole);
+            } else {
+                ps.setNull(2, Types.VARCHAR);
+            }
             if (item.getTenantId() != null) {
                 ps.setLong(3, item.getTenantId());
             } else {
                 ps.setNull(3, Types.BIGINT);
             }
-            ps.setString(4, item.getNotifType());
-            ps.setString(5, item.getTitle());
-            ps.setString(6, item.getMessage());
+            ps.setString(4, notifType != null ? notifType : "SYSTEM");
+            ps.setString(5, title != null ? title : "");
+            ps.setString(6, message != null ? message : "");
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -45,9 +63,9 @@ public class NotificationDao {
     public boolean existsByTypeAndTitle(String notifType, String title, String targetRole) throws SQLException {
         String sql = "SELECT COUNT(*) FROM notifications WHERE notif_type = ? AND title = ? AND target_role = ?";
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, notifType);
-            ps.setString(2, title);
-            ps.setString(3, targetRole);
+            ps.setString(1, truncate(notifType, MAX_NOTIF_TYPE_LEN));
+            ps.setString(2, truncate(title, MAX_TITLE_LEN));
+            ps.setString(3, truncate(targetRole, MAX_TARGET_ROLE_LEN));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() && rs.getLong(1) > 0;
             }
@@ -156,5 +174,12 @@ public class NotificationDao {
             }
             return ps.executeUpdate();
         }
+    }
+
+    private static String truncate(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) {
+            return value;
+        }
+        return value.substring(0, maxLen);
     }
 }

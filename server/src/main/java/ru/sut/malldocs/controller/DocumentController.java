@@ -97,4 +97,9 @@ public class DocumentController {
         );
         return view.ok("Метаданные документа обновлены", updated);
     }
+
+    public ApiResponse deleteDocument(ApiRequest req, SessionInfo session, String ip) throws ModelException {
+        service.deleteDocument(session, req.requireLong("id", "ID документа обязателен"), ip);
+        return view.ok("Документ удалён", null);
+    }
 }

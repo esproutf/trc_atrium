@@ -1,4 +1,4 @@
-import { formatMoney } from '../views/ComponentsView.js';
+import { addMonthsToIsoDate, formatMoney } from '../views/ComponentsView.js';
 
 export class AppController {
   constructor(model, view) {
@@ -186,6 +186,7 @@ export class AppController {
         if (!state.token || !this.activeTicketModalId) return;
         const tk = list.find(x => x.id === this.activeTicketModalId);
         if (!tk) {
+          this.stopTicketModalPolling();
           this.view.closeAllModals();
           this.view.showToast('Обращение было удалено', true);
           await this.refreshActiveView(false, true);
@@ -372,6 +373,12 @@ export class AppController {
     }
   }
 
+  rerenderLocalView() {
+    const state = this.model.getState();
+    this.view.renderMainWorkspace(state);
+    state.lastRenderSignature = this.buildViewSignature(state.activeView);
+  }
+
   scheduleSearchRefresh() {
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => {
@@ -386,12 +393,21 @@ export class AppController {
     if (id === 'filter-tenant-search') {
       state.filters.tenantSearch = e.target.value;
       this.scheduleSearchRefresh();
+    } else if (id === 'filter-contract-search') {
+      state.filters.contractSearch = e.target.value;
+      this.rerenderLocalView();
     } else if (id === 'filter-doc-search') {
       state.filters.docSearch = e.target.value;
       this.scheduleSearchRefresh();
     } else if (id === 'filter-doc-contract') {
       state.filters.docContract = e.target.value;
       this.scheduleSearchRefresh();
+    } else if (id === 'filter-user-search') {
+      state.filters.userSearch = e.target.value;
+      this.rerenderLocalView();
+    } else if (id === 'filter-dir-search') {
+      state.filters.dirSearch = e.target.value;
+      this.rerenderLocalView();
     } else if (id === 'filter-audit-user') {
       state.filters.auditUser = e.target.value;
     } else if (id === 'filter-audit-action') {
@@ -404,16 +420,21 @@ export class AppController {
     const id = e.target.id;
     if (id === 'filter-tenant-category') { state.filters.tenantCategory = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-tenant-status') { state.filters.tenantStatus = e.target.value; this.refreshActiveView(false, true); }
+    if (id === 'filter-premise-floor') { state.filters.premiseFloor = e.target.value; this.rerenderLocalView(); }
     if (id === 'filter-premise-status') { state.filters.premiseStatus = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-contract-status') { state.filters.contractStatus = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-doc-type') { state.filters.docType = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-doc-tenant') { state.filters.docTenantId = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-doc-from') { state.filters.docDateFrom = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-doc-to') { state.filters.docDateTo = e.target.value; this.refreshActiveView(false, true); }
+    if (id === 'filter-charge-period') { state.filters.chargePeriod = e.target.value; this.rerenderLocalView(); }
+    if (id === 'filter-charge-tenant') { state.filters.chargeTenantId = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-charge-status') { state.filters.chargeStatus = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-only-debtors') { state.filters.onlyDebtors = e.target.checked; this.refreshActiveView(false, true); }
     if (id === 'filter-ticket-status') { state.filters.ticketStatus = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-ticket-priority') { state.filters.ticketPriority = e.target.value; this.refreshActiveView(false, true); }
+    if (id === 'filter-user-role') { state.filters.userRole = e.target.value; this.rerenderLocalView(); }
+    if (id === 'filter-dir-type') { state.filters.dirType = e.target.value; this.rerenderLocalView(); }
     if (id === 'filter-audit-from') { state.filters.auditDateFrom = e.target.value; this.refreshActiveView(false, true); }
     if (id === 'filter-audit-to') { state.filters.auditDateTo = e.target.value; this.refreshActiveView(false, true); }
   }
@@ -437,12 +458,10 @@ export class AppController {
 
     if (action === 'premise-mode') {
       state.premiseDisplayMode = btn.dataset.mode;
-      this.view.renderMainWorkspace(state);
-      state.lastRenderSignature = this.buildViewSignature('premises');
+      this.rerenderLocalView();
     } else if (action === 'select-floor') {
       state.selectedFloor = Number(btn.dataset.floor);
-      this.view.renderMainWorkspace(state);
-      state.lastRenderSignature = this.buildViewSignature('premises');
+      this.rerenderLocalView();
     } else if (action === 'profile-tenant') {
       const t = state.tenants.find(x => x.id === id);
       if (t) await this.openTenantProfile(t);
@@ -489,6 +508,11 @@ export class AppController {
     } else if (action === 'edit-doc-meta') {
       const doc = state.documents.find(x => x.id === id);
       if (doc) await this.openEditDocumentMetaModal(doc);
+    } else if (action === 'delete-doc') {
+      const doc = state.documents.find(x => x.id === id);
+      this.view.openConfirmModal('Удаление документа',
+        `Удалить документ «${doc?.title || '#' + id}» и все его версии из хранилища? Действие необратимо.`,
+        'Удалить', () => this.deleteDocument(id));
     } else if (action === 'invoice-charge') {
       const cp = state.charges.find(x => x.id === id);
       if (cp) this.view.openInvoiceModal(cp);
@@ -732,10 +756,7 @@ export class AppController {
   openRenewContractModal(contract) {
     this.stopTicketModalPolling();
     const state = this.model.getState();
-    const curEnd = new Date(contract.endDate);
-    const defaultNewEnd = Number.isNaN(curEnd.getTime())
-      ? contract.endDate
-      : new Date(curEnd.setFullYear(curEnd.getFullYear() + 1)).toISOString().slice(0, 10);
+    const defaultNewEnd = addMonthsToIsoDate(contract.endDate, 12);
 
     this.view.openRenewContractModal(contract, defaultNewEnd, async (payload) => {
       const dateErr = this.validateContractDates(contract.startDate, payload.newEndDate);
@@ -864,6 +885,16 @@ export class AppController {
           this.view.renderConflictBanner(state.conflictMessage);
         }
       });
+    } catch (err) {
+      this.view.showToast(err.message, true);
+    }
+  }
+
+  async deleteDocument(id) {
+    try {
+      await this.model.deleteDocument(id);
+      this.view.showToast('Документ удалён');
+      await this.refreshActiveView(false, true);
     } catch (err) {
       this.view.showToast(err.message, true);
     }
@@ -1058,8 +1089,20 @@ export class AppController {
     this.stopTicketModalPolling();
     const state = this.model.getState();
     try {
-      const allUsers = state.users.length ? state.users : await this.model.api.sendCommand('USER_LIST');
-      const staffUsers = allUsers.filter(u => u.role === 'STAFF' || u.role === 'ADMIN');
+      let staffUsers = [];
+      if (state.user?.role === 'ADMIN') {
+        const allUsers = state.users.length ? state.users : await this.model.api.sendCommand('USER_LIST');
+        staffUsers = (allUsers || []).filter(u => u.role === 'STAFF' || u.role === 'ADMIN');
+      } else if (state.user) {
+        staffUsers = [state.user];
+        if (tk.assignedStaffId && Number(tk.assignedStaffId) !== Number(state.user.id)) {
+          staffUsers.push({
+            id: tk.assignedStaffId,
+            fullName: tk.assignedStaffName || `Сотрудник #${tk.assignedStaffId}`,
+            login: 'staff'
+          });
+        }
+      }
 
       this.view.openTicketStatusModal(tk, staffUsers, async (payload) => {
         try {
@@ -1166,8 +1209,7 @@ export class AppController {
       };
     }
 
-    this.view.renderMainWorkspace(state);
-    state.lastRenderSignature = this.buildViewSignature('reports');
+    this.rerenderLocalView();
   }
 
   async exportCsv(reportType) {

@@ -158,10 +158,7 @@ public class AdminService {
         }
     }
 
-    public DirectoryItem createDirectory(
-            SessionInfo session, String dirTypeRaw, String codeRaw, String name,
-            String description, boolean active, String ip
-    ) throws ModelException {
+    public DirectoryItem createDirectory(SessionInfo session, String dirTypeRaw, String codeRaw, String name, String description, boolean active, String ip) throws ModelException {
         String dirType = dirTypeRaw.toUpperCase();
         if (!ALLOWED_DIR_TYPES.contains(dirType)) {
             throw new ModelException(ModelException.Reason.BAD_REQUEST, "Недопустимый тип справочника: " + dirType);
@@ -181,10 +178,7 @@ public class AdminService {
         }
     }
 
-    public DirectoryItem updateDirectory(
-            SessionInfo session, long id, int version, String name,
-            String description, Boolean active, String ip
-    ) throws ModelException {
+    public DirectoryItem updateDirectory(SessionInfo session, long id, int version, String name, String description, Boolean active, String ip) throws ModelException {
         try {
             DirectoryItem existing = directoryDao.findById(id)
                     .orElseThrow(() -> new ModelException(ModelException.Reason.NOT_FOUND, "Запись справочника не найдена"));
@@ -262,15 +256,13 @@ public class AdminService {
     public Map<String, Object> restoreBackup(SessionInfo session, String fileName, String backupJsonParam, String ip) throws ModelException {
         try {
             String backupJson = (fileName != null && !fileName.isBlank())
-                    ? String.valueOf(backupService.readBackupFile(fileName).get("backupJson"))
-                    : backupJsonParam;
+                    ? String.valueOf(backupService.readBackupFile(fileName).get("backupJson")) : backupJsonParam;
             if (backupJson == null || backupJson.isBlank()) {
                 throw new ModelException(ModelException.Reason.BAD_REQUEST, "JSON резервной копии обязателен");
             }
             Map<String, Object> summary = backupService.restoreBackup(backupJson);
             auditService.record(session, "BACKUP_RESTORE", "System", null,
-                    fileName != null && !fileName.isBlank()
-                            ? "Восстановление из серверной копии " + fileName
+                    fileName != null && !fileName.isBlank() ? "Восстановление из серверной копии " + fileName
                             : "Восстановление из файла резервной копии", ip);
             return summary;
         } catch (SQLException ex) {

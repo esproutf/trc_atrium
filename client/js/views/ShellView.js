@@ -231,8 +231,6 @@ export class ShellView {
       URL.revokeObjectURL(this.activePreviewUrl);
       this.activePreviewUrl = null;
     }
-    const modalWin = document.getElementById('modal-window');
-    if (modalWin) modalWin.classList.remove('modal-wide');
     closeModal();
   }
 
@@ -282,7 +280,6 @@ export class ShellView {
   }
 
   openTenantProfileModal(tenant, data) {
-    document.getElementById('modal-window')?.classList.add('modal-wide');
     const st = statusLabel(tenant.status);
     const totalCharged = data.charges.reduce((acc, x) => acc + Number(x.chargeAmount || 0), 0);
     const totalPaid = data.charges.reduce((acc, x) => acc + Number(x.paidAmount || 0), 0);
@@ -316,7 +313,7 @@ export class ShellView {
       <div class="meta-line">
         Документов в хранилище: <strong>${data.documents.length}</strong> · Открытых/в работе обращений: <strong>${data.tickets.filter(tk => tk.status === 'OPEN' || tk.status === 'IN_PROGRESS').length}</strong>
       </div>
-    `);
+    `, { wide: true });
   }
 
   openTenantModal(tenant, categories, onSubmit) {
@@ -365,7 +362,7 @@ export class ShellView {
           <div class="field"><label>Этаж</label><input name="floor" type="number" min="1" max="50" required value="${premise?.floor ?? 1}" /></div>
         </div>
         <div class="form-row-2">
-          <div class="field"><label>Площадь, м²</label><input name="areaSqm" type="number" step="0.1" min="0.1" max="${MAX_AREA_SQM}" required value="${premise?.areaSqm ?? ''}" /></div>
+          <div class="field"><label>Площадь, м²</label><input name="areaSqm" type="number" step="0.01" min="0.1" max="${MAX_AREA_SQM}" required value="${premise?.areaSqm ?? ''}" /></div>
           <div class="field"><label>Ставка за м², ₽</label><input name="baseRatePerSqm" type="number" step="0.01" min="0" max="${MAX_MONEY_AMOUNT}" required value="${premise?.baseRatePerSqm ?? ''}" /></div>
         </div>
         <div class="form-row-2">
@@ -400,7 +397,7 @@ export class ShellView {
   }
 
   openCreateContractModal(tenants, premises, onSubmit) {
-    const defaultRent = premises[0].monthlyRate;
+    const defaultRent = premises[0]?.monthlyRate ?? '';
     const startDef = todayIso();
     const endDef = addDaysIso(364);
     const minDate = `${MIN_CONTRACT_YEAR}-01-01`;
@@ -606,7 +603,6 @@ export class ShellView {
   }
 
   openVersionsModal(docId, versions, { onPreview, onDownload }) {
-    document.getElementById('modal-window')?.classList.add('modal-wide');
     const body = openModal('История версий документа', `
       <div class="table-wrap">
         <table>
@@ -634,7 +630,7 @@ export class ShellView {
           </tbody>
         </table>
       </div>
-    `);
+    `, { wide: true });
     body.querySelectorAll('[data-ver-preview]').forEach(btn => {
       btn.addEventListener('click', () => onPreview(docId, Number(btn.dataset.verPreview)));
     });
@@ -644,7 +640,6 @@ export class ShellView {
   }
 
   openDocumentPreviewModal({ blob, fileName, mimeType, textContent, onDownload }) {
-    document.getElementById('modal-window')?.classList.add('modal-wide');
     if (this.activePreviewUrl) {
       URL.revokeObjectURL(this.activePreviewUrl);
     }
@@ -670,12 +665,12 @@ export class ShellView {
           <button type="button" id="preview-dl-btn" class="btn btn-primary btn-sm">Скачать файл</button>
         </div>
       </div>
-    `);
+    `, { wide: true });
     body.querySelector('#preview-dl-btn').addEventListener('click', onDownload);
   }
 
   openCreateChargeModal(contracts, onSubmit) {
-    const defaultAmount = contracts[0].monthlyRent;
+    const defaultAmount = contracts[0]?.monthlyRent ?? '';
     const periodDef = currentMonthIso();
     const dueDef = addDaysIso(10);
     const body = openModal('Новое арендное начисление', `
@@ -807,7 +802,6 @@ export class ShellView {
   }
 
   openInvoiceModal(cp) {
-    document.getElementById('modal-window')?.classList.add('modal-wide');
     const st = statusLabel(cp.status);
     const invNum = `СЧ-${String(cp.period || '').replace('-', '')}/${cp.id}`;
     const body = openModal(`Счёт на оплату ${invNum}`, `
@@ -843,7 +837,7 @@ export class ShellView {
           <button type="button" id="print-invoice-btn" class="btn btn-primary btn-sm">Распечатать / Сохранить PDF</button>
         </div>
       </div>
-    `);
+    `, { wide: true });
     body.querySelector('#print-invoice-btn').addEventListener('click', () => {
       window.print();
     });

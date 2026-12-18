@@ -37,9 +37,11 @@ public class AuthController {
     }
 
     public ApiResponse changePassword(ApiRequest req, SessionInfo session, String clientIp) throws ModelException {
-        String oldPassword = req.requireString("oldPassword", "Укажите текущий пароль");
+        String currentPassword = req.hasParam("currentPassword")
+                ? req.requireString("currentPassword", "Укажите текущий пароль")
+                : req.requireString("oldPassword", "Укажите текущий пароль");
         String newPassword = req.requireString("newPassword", "Укажите новый пароль");
-        authService.changePassword(session, oldPassword, newPassword, clientIp);
+        authService.changePassword(session, currentPassword, newPassword, clientIp);
         return view.ok("Пароль успешно изменён", null);
     }
 }

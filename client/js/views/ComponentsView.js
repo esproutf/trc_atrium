@@ -135,7 +135,7 @@ export function openModal(title, htmlContent, options = {}) {
   document.getElementById('modal-title').textContent = title;
   const win = document.getElementById('modal-window');
   if (win) {
-    win.classList.toggle('modal-window-wide', Boolean(options.wide));
+    win.classList.toggle('modal-wide', Boolean(options.wide));
   }
   const body = document.getElementById('modal-body');
   body.innerHTML = htmlContent;
@@ -147,7 +147,7 @@ export function closeModal() {
   document.getElementById('modal-backdrop').classList.add('hidden');
   const win = document.getElementById('modal-window');
   if (win) {
-    win.classList.remove('modal-window-wide');
+    win.classList.remove('modal-wide');
   }
   document.getElementById('modal-body').innerHTML = '';
 }

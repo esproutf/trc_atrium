@@ -130,7 +130,7 @@ public class BackupService {
                             ps.setString(2, d.getDirType());
                             ps.setString(3, d.getCode());
                             ps.setString(4, d.getName());
-                            ps.setString(5, d.getDescription());
+                            ps.setString(5, d.getDescription() != null ? d.getDescription() : "");
                             ps.setBoolean(6, d.isActive());
                             ps.executeUpdate();
                             restoredDirectories++;
@@ -168,6 +168,9 @@ public class BackupService {
                     try (PreparedStatement ps = conn.prepareStatement(upsertUser)) {
                         for (JsonElement el : root.getAsJsonArray("users")) {
                             User u = gson.fromJson(el, User.class);
+                            if (u.getRole() == null) {
+                                throw new ModelException(ModelException.Reason.BAD_REQUEST, "В резервной копии отсутствует роль пользователя");
+                            }
                             ps.setLong(1, u.getId());
                             ps.setString(2, u.getLogin());
                             ps.setString(3, u.getPasswordHash());
@@ -316,7 +319,7 @@ public class BackupService {
                             ps.setDate(4, Date.valueOf(tx.getPaidDate()));
                             if (tx.getNotes() != null) ps.setString(5, tx.getNotes()); else ps.setNull(5, Types.VARCHAR);
                             if (tx.getRecordedBy() != null) ps.setLong(6, tx.getRecordedBy()); else ps.setNull(6, Types.BIGINT);
-                            if (tx.getRecordedByName() != null) ps.setString(7, tx.getRecordedByName()); else ps.setNull(7, Types.VARCHAR);
+                            ps.setString(7, tx.getRecordedByName() != null ? tx.getRecordedByName() : "Система");
                             ps.executeUpdate();
                         }
                     }
@@ -365,7 +368,7 @@ public class BackupService {
                 conn.commit();
             } catch (Exception ex) {
                 try {
-                    conn.rollback(); 
+                    conn.rollback();
                 } catch (SQLException ignored) {}
                 if (ex instanceof ModelException modelEx) throw modelEx;
                 if (ex instanceof SQLException sqlEx) throw sqlEx;

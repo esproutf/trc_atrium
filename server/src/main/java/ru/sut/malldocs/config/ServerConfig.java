@@ -22,20 +22,8 @@ public final class ServerConfig {
     private final int maintenancePeriodMinutes;
     private final AppConfig.LoadError loadError;
 
-    private ServerConfig(
-            String host,
-            int port,
-            String dbUrl,
-            String dbUser,
-            String dbPassword,
-            Path storageDir,
-            Path frontendDir,
-            int threadPoolSize,
-            long maxUploadBytes,
-            int sessionTtlHours,
-            int maintenancePeriodMinutes,
-            AppConfig.LoadError loadError
-    ) {
+    private ServerConfig(String host, int port, String dbUrl, String dbUser, String dbPassword, Path storageDir, Path frontendDir,
+            int threadPoolSize, long maxUploadBytes, int sessionTtlHours, int maintenancePeriodMinutes, AppConfig.LoadError loadError) {
         this.host = host;
         this.port = port;
         this.dbUrl = dbUrl;
@@ -58,7 +46,7 @@ public final class ServerConfig {
         AppConfig props = AppConfig.load(propertiesFile);
 
         String host = getEnvOrDefault("SERVER_HOST", props.getNonBlank("server.host", "0.0.0.0"));
-        int port = parseIntOrDefault(getEnvOrDefault("SERVER_PORT", props.getNonBlank("server.port", "5555")),5555);
+        int port = parseIntOrDefault(getEnvOrDefault("SERVER_PORT", props.getNonBlank("server.port", "5555")), 5555);
         if (args != null && args.length > 0) {
             port = parseIntOrDefault(args[0], port);
         }
@@ -67,7 +55,7 @@ public final class ServerConfig {
         String dbUser = getEnvOrDefault("DB_USER", props.getNonBlank("db.user", "root"));
         String dbPassword = getEnvOrDefault("DB_PASSWORD", props.get("db.password", ""));
 
-        Path storageDir = Paths.get(getEnvOrDefault("STORAGE_DIR", props.getNonBlank("storage.dir", "./storage")));
+        Path storageDir = Paths.get(getEnvOrDefault("STORAGE_DIR", props.getNonBlank("storage.dir", "./storage"))).toAbsolutePath().normalize();
         Path frontendDir = resolveFrontendDir(props);
 
         int threadPoolSize = Math.max(1, parseIntOrDefault(

@@ -226,26 +226,6 @@ public class DocumentDao {
         }
     }
 
-    private Date parseSqlDate(String value, String field) throws ModelException {
-        try {
-            return Date.valueOf(LocalDate.parse(value.trim()));
-        } catch (DateTimeParseException ex) {
-            throw new ModelException(ModelException.Reason.BAD_REQUEST, "Неверный формат даты в параметре " + field + " (ожидается ГГГГ-ММ-ДД)");
-        }
-    }
-
-    private void rollbackQuietly(Connection conn) {
-        try { 
-            conn.rollback();
-        } catch (SQLException ignored) {}
-    }
-
-    private void restoreAutoCommitQuietly(Connection conn) {
-        try {
-            conn.setAutoCommit(true);
-        } catch (SQLException ignored) {}
-    }
-
     public DocumentRecord updateMetadata(DocumentRecord doc) throws SQLException {
         String sql = "UPDATE documents SET doc_type = ?, title = ?, contract_id = ?, version = version + 1 WHERE id = ? AND version = ?";
         try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -263,6 +243,34 @@ public class DocumentDao {
             }
         }
         return findById(doc.getId()).orElseThrow();
+    }
+
+    public boolean deleteById(long id) throws SQLException {
+        String sql = "DELETE FROM documents WHERE id = ?";
+        try (Connection conn = db.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    private Date parseSqlDate(String value, String field) throws ModelException {
+        try {
+            return Date.valueOf(LocalDate.parse(value.trim()));
+        } catch (DateTimeParseException ex) {
+            throw new ModelException(ModelException.Reason.BAD_REQUEST, "Неверный формат даты в параметре " + field + " (ожидается ГГГГ-ММ-ДД)");
+        }
+    }
+
+    private void rollbackQuietly(Connection conn) {
+        try {
+            conn.rollback();
+        } catch (SQLException ignored) {}
+    }
+
+    private void restoreAutoCommitQuietly(Connection conn) {
+        try {
+            conn.setAutoCommit(true);
+        } catch (SQLException ignored) {}
     }
 
     private DocumentRecord mapDocument(ResultSet rs) throws SQLException {

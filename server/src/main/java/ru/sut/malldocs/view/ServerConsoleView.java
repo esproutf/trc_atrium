@@ -29,8 +29,7 @@ public class ServerConsoleView {
     }
 
     public void logDbNotReadyWarning() {
-        logWarn("ServerApplication",
-                "Предупреждение: БД ещё не доступна. Убедитесь, что MySQL/MariaDB (XAMPP) запущена и выполнена схема sql/schema.sql.");
+        logWarn("Main", "Предупреждение: БД ещё не доступна. Убедитесь, что MySQL/MariaDB (XAMPP) запущена и выполнена схема sql/schema.sql.");
     }
 
     private static synchronized void log(String level, String component, String message) {

@@ -329,6 +329,13 @@ function renderPremises(state) {
 
 function renderContracts(state) {
   const canManage = state.user?.role !== 'TENANT';
+  const search = (state.filters.contractSearch || '').trim().toLowerCase();
+  const visibleContracts = (state.contracts || []).filter(c => {
+    if (!search) return true;
+    const hay = `${c.contractNumber || ''} ${c.tenantName || ''} ${c.premiseNumber || ''}`.toLowerCase();
+    return hay.includes(search);
+  });
+
   return `
     <div class="toolbar">
       <div class="filter-group">
@@ -341,11 +348,11 @@ function renderContracts(state) {
           <option value="TERMINATED" ${state.filters.contractStatus === 'TERMINATED' ? 'selected' : ''}>Расторгнутые</option>
         </select>
       </div>
-      <div class="meta-line">Найдено договоров: ${state.contracts.length}</div>
+      <div class="meta-line">Найдено договоров: ${visibleContracts.length}</div>
     </div>
 
     <div class="table-wrap">
-      ${state.contracts.length === 0 ? '<div class="empty-state">Договоры аренды не найдены</div>' : `
+      ${visibleContracts.length === 0 ? '<div class="empty-state">Договоры аренды не найдены</div>' : `
         <table>
           <thead>
             <tr>
@@ -360,7 +367,7 @@ function renderContracts(state) {
             </tr>
           </thead>
           <tbody>
-            ${state.contracts.map(c => {
+            ${visibleContracts.map(c => {
               const st = statusLabel(c.status);
               return `
                 <tr>
@@ -474,9 +481,15 @@ function renderDocuments(state) {
 
 function renderBilling(state) {
   const canManage = state.user?.role !== 'TENANT';
-  const totalCharged = state.charges.reduce((sum, cp) => sum + Number(cp.chargeAmount || 0), 0);
-  const totalPaid = state.charges.reduce((sum, cp) => sum + Number(cp.paidAmount || 0), 0);
-  const totalDebt = state.charges.reduce((sum, cp) => sum + Number(cp.debtAmount || 0), 0);
+  const periodFilter = (state.filters.chargePeriod || '').trim();
+  const visibleCharges = (state.charges || []).filter(cp => {
+    if (periodFilter && cp.period !== periodFilter) return false;
+    return true;
+  });
+
+  const totalCharged = visibleCharges.reduce((sum, cp) => sum + Number(cp.chargeAmount || 0), 0);
+  const totalPaid = visibleCharges.reduce((sum, cp) => sum + Number(cp.paidAmount || 0), 0);
+  const totalDebt = visibleCharges.reduce((sum, cp) => sum + Number(cp.debtAmount || 0), 0);
 
   return `
     <div class="toolbar">
@@ -503,7 +516,7 @@ function renderBilling(state) {
     </div>
 
     <div class="table-wrap">
-      ${state.charges.length === 0 ? '<div class="empty-state">Начисления и платежи отсутствуют</div>' : `
+      ${visibleCharges.length === 0 ? '<div class="empty-state">Начисления и платежи отсутствуют</div>' : `
         <table>
           <thead>
             <tr>
@@ -518,7 +531,7 @@ function renderBilling(state) {
             </tr>
           </thead>
           <tbody>
-            ${state.charges.map(cp => {
+            ${visibleCharges.map(cp => {
               const st = statusLabel(cp.status);
               return `
                 <tr>
@@ -540,9 +553,9 @@ function renderBilling(state) {
               `;
             }).join('')}
           </tbody>
-          <tfoot>
+          <tfoot class="tfoot-total">
             <tr>
-              <td colspan="2">Итого по выборке (${state.charges.length}):</td>
+              <td colspan="2">Итого по выборке (${visibleCharges.length}):</td>
               <td class="num-col">${formatMoney(totalCharged)}</td>
               <td class="num-col">${formatMoney(totalPaid)}</td>
               <td class="num-col">${formatMoney(totalDebt)}</td>
@@ -757,6 +770,19 @@ function renderReports(state) {
 
 function renderUsers(state) {
   const currentUserId = state.user?.id;
+  const tenantMap = new Map((state.tenants || []).map(t => [Number(t.id), t.organizationName]));
+  const search = (state.filters.userSearch || '').trim().toLowerCase();
+
+  const visibleUsers = (state.users || []).filter(u => {
+    if (state.filters.userRole !== 'ALL' && u.role !== state.filters.userRole) return false;
+    const orgName = u.tenantId ? (tenantMap.get(Number(u.tenantId)) || '') : '';
+    if (search) {
+      const hay = `${u.login || ''} ${u.fullName || ''} ${orgName}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
   return `
     <div class="toolbar">
       <div class="filter-group">
@@ -768,11 +794,11 @@ function renderUsers(state) {
           <option value="TENANT" ${state.filters.userRole === 'TENANT' ? 'selected' : ''}>Арендатор</option>
         </select>
       </div>
-      <div class="meta-line">Найдено пользователей: ${state.users.length}</div>
+      <div class="meta-line">Найдено пользователей: ${visibleUsers.length}</div>
     </div>
 
     <div class="table-wrap">
-      ${state.users.length === 0 ? '<div class="empty-state">Пользователи не найдены</div>' : `
+      ${visibleUsers.length === 0 ? '<div class="empty-state">Пользователи не найдены</div>' : `
         <table>
           <thead>
             <tr>
@@ -785,32 +811,35 @@ function renderUsers(state) {
             </tr>
           </thead>
           <tbody>
-            ${state.users.map(u => `
-              <tr>
-                <td class="mono"><strong>${escapeHtml(u.login)}</strong></td>
-                <td>${escapeHtml(u.fullName)}</td>
-                <td>${escapeHtml(roleTitle(u.role))}</td>
-                <td>${escapeHtml(u.tenantName || '—')}</td>
-                <td>
-                  <span class="status-text ${u.blocked ? 'status-danger' : 'status-ok'}">
-                    ${u.blocked ? 'Заблокирован' : 'Активен'}
-                  </span>
-                </td>
-                <td>
-                  <div style="display:flex; gap:6px;">
-                    <button class="btn btn-outline btn-sm" data-action="edit-user" data-id="${u.id}">Изменить</button>
-                    ${u.id === currentUserId
-                      ? '<span class="meta-line" style="align-self:center;">Текущая сессия</span>'
-                      : `
-                        <button class="btn btn-outline btn-sm" data-action="toggle-block-user" data-id="${u.id}">
-                          ${u.blocked ? 'Разблокировать' : 'Заблокировать'}
-                        </button>
-                        <button class="btn btn-outline btn-sm" data-action="delete-user" data-id="${u.id}">Удалить</button>
-                      `}
-                  </div>
-                </td>
-              </tr>
-            `).join('')}
+            ${visibleUsers.map(u => {
+              const orgName = u.tenantId ? (tenantMap.get(Number(u.tenantId)) || `#${u.tenantId}`) : '—';
+              return `
+                <tr>
+                  <td class="mono"><strong>${escapeHtml(u.login)}</strong></td>
+                  <td>${escapeHtml(u.fullName)}</td>
+                  <td>${escapeHtml(roleTitle(u.role))}</td>
+                  <td>${escapeHtml(orgName)}</td>
+                  <td>
+                    <span class="status-text ${u.blocked ? 'status-danger' : 'status-ok'}">
+                      ${u.blocked ? 'Заблокирован' : 'Активен'}
+                    </span>
+                  </td>
+                  <td>
+                    <div style="display:flex; gap:6px;">
+                      <button class="btn btn-outline btn-sm" data-action="edit-user" data-id="${u.id}">Изменить</button>
+                      ${u.id === currentUserId
+                        ? '<span class="meta-line" style="align-self:center;">Текущая сессия</span>'
+                        : `
+                          <button class="btn btn-outline btn-sm" data-action="toggle-block-user" data-id="${u.id}">
+                            ${u.blocked ? 'Разблокировать' : 'Заблокировать'}
+                          </button>
+                          <button class="btn btn-outline btn-sm" data-action="delete-user" data-id="${u.id}">Удалить</button>
+                        `}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
       `}
@@ -819,9 +848,15 @@ function renderUsers(state) {
 }
 
 function renderDirectories(state) {
-  const source = state.filteredDirectories.length > 0 || state.filters.dirType !== 'ALL' || state.filters.dirSearch
-    ? state.filteredDirectories
-    : state.directories;
+  const dirSearch = (state.filters.dirSearch || '').trim().toLowerCase();
+  const source = (state.directories || []).filter(d => {
+    if (state.filters.dirType !== 'ALL' && d.dirType !== state.filters.dirType) return false;
+    if (dirSearch) {
+      const hay = `${d.code || ''} ${d.name || ''} ${d.description || ''}`.toLowerCase();
+      if (!hay.includes(dirSearch)) return false;
+    }
+    return true;
+  });
 
   return `
     <div class="toolbar">

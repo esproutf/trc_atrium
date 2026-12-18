@@ -103,6 +103,7 @@ public class CommandRouter {
                 case "DOCUMENT_LIST" -> documentController.listDocuments(req, session);
                 case "DOCUMENT_VERSIONS" -> documentController.listVersions(req, session);
                 case "DOCUMENT_UPDATE" -> documentController.updateDocument(req, session, clientIp);
+                case "DOCUMENT_DELETE" -> documentController.deleteDocument(req, session, clientIp);
                 case "DOCUMENT_UPLOAD_INIT" -> documentController.initUpload(req, session);
                 case "DOCUMENT_UPLOAD_CHUNK" -> documentController.uploadChunk(req, session);
                 case "DOCUMENT_UPLOAD_FINISH" -> documentController.finishUpload(req, session, clientIp);

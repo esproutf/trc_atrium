@@ -17,6 +17,10 @@ public class ChargePaymentDao {
     }
 
     public List<ChargePayment> findAll(Long tenantId, String status, boolean onlyDebtors) throws SQLException {
+        return findAll(tenantId, status, null, onlyDebtors);
+    }
+
+    public List<ChargePayment> findAll(Long tenantId, String status, String period, boolean onlyDebtors) throws SQLException {
         StringBuilder sql = new StringBuilder(
                 "SELECT cp.id, cp.contract_id, c.contract_number, cp.tenant_id, t.organization_name AS tenant_name, " +
                 "cp.period, cp.charge_amount, cp.paid_amount, cp.debt_amount, cp.due_date, cp.paid_date, " +
@@ -33,6 +37,10 @@ public class ChargePaymentDao {
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
             sql.append(" AND cp.status = ?");
             params.add(status.trim().toUpperCase());
+        }
+        if (period != null && !period.isBlank()) {
+            sql.append(" AND cp.period = ?");
+            params.add(period.trim());
         }
         if (onlyDebtors) {
             sql.append(" AND cp.debt_amount > 0");

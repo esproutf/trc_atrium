@@ -6,6 +6,7 @@ import ru.sut.malldocs.util.OptimisticLockException;
 
 import java.sql.SQLDataException;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
@@ -419,6 +420,9 @@ public class BillingTicketService {
     }
 
     private ModelException mapSql(SQLException ex) {
+        if (ex instanceof SQLIntegrityConstraintViolationException) {
+            return new ModelException(ModelException.Reason.CONFLICT, "Конфликт уникальности или ссылочной целостности данных: " + ex.getMessage());
+        }
         String msg = ex.getMessage() != null ? ex.getMessage() : "";
         if (ex instanceof SQLDataException || msg.contains("Out of range") || msg.contains("Data truncation")
                 || (ex.getSQLState() != null && ex.getSQLState().startsWith("22"))) {

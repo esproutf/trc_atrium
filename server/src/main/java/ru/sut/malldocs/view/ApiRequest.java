@@ -38,6 +38,10 @@ public class ApiRequest {
         return p.has(key) && !p.get(key).isJsonNull();
     }
 
+    public boolean hasKey(String key) {
+        return getParams().has(key);
+    }
+
     public String requireString(String key, String message) throws ModelException {
         JsonObject p = getParams();
         if (!p.has(key) || p.get(key).isJsonNull()) {
