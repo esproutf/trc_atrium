@@ -28,11 +28,6 @@ public class CommandRouter {
                 documentController, billingTicketController, new ResponseView(), ServerEventListener.NOOP);
     }
 
-    public CommandRouter(SessionService sessionService, AuthController authController, AdminController adminController,
-            MallOperationsController mallOperationsController, DocumentController documentController, BillingTicketController billingTicketController, ResponseView responseView) {
-        this(sessionService, authController, adminController, mallOperationsController,
-                documentController, billingTicketController, responseView, ServerEventListener.NOOP);
-    }
 
     public CommandRouter(SessionService sessionService, AuthController authController, AdminController adminController, MallOperationsController mallOperationsController,
             DocumentController documentController, BillingTicketController billingTicketController, ResponseView responseView, ServerEventListener listener) {
@@ -134,7 +129,6 @@ public class CommandRouter {
         }
     }
 
-    @FunctionalInterface
     private interface RouterAction {
         ApiResponse execute() throws ModelException;
     }

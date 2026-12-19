@@ -93,7 +93,7 @@ public class ResponseView {
 
     public ApiResponse sendPing(long maxUploadBytes) {
         Map<String, Object> info = new LinkedHashMap<>();
-        info.put("server", "MallDocs TCP/JSON Server");
+        info.put("server", "Atrium TCP/JSON Server");
         info.put("status", "READY");
         info.put("maxUploadBytes", maxUploadBytes);
         return ApiResponse.ok("Сервер доступен", info);
